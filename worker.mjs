@@ -13,9 +13,20 @@ function validEntry(item) {
     textWithin(item.place,160) && textWithin(item.note,1600) && textWithin(item.url,600) &&
     (!item.url || /^https?:\/\//i.test(item.url));
 }
-async function openRecord(bucket) {
-  const object = await bucket.get(recordKey);
-  return object ? {data:await object.json(),etag:object.etag} : {data:{entries:SEED,version:'initial'},etag:null};
+async function openRecord(db) {
+  const row = await db.prepare('SELECT version, body FROM trip_state WHERE id = ?').bind(recordKey).first();
+  return row
+    ? {data:{entries:JSON.parse(row.body),version:row.version},version:row.version}
+    : {data:{entries:SEED,version:'initial'},version:null};
+}
+async function saveRecord(db, previousVersion, next) {
+  const body = JSON.stringify(next.entries);
+  const result = previousVersion === null
+    ? await db.prepare('INSERT INTO trip_state (id, version, body) VALUES (?, ?, ?) ON CONFLICT(id) DO NOTHING')
+      .bind(recordKey,next.version,body).run()
+    : await db.prepare('UPDATE trip_state SET version = ?, body = ? WHERE id = ? AND version = ?')
+      .bind(next.version,body,recordKey,previousVersion).run();
+  return result.meta.changes === 1;
 }
 async function inviteHash(key) {
   const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key));
@@ -24,16 +35,14 @@ async function inviteHash(key) {
 async function authorized(request, env) {
   const token = request.headers.get('Authorization')?.match(/^Bearer ([0-9a-f]{48})$/)?.[1];
   if (!token) return false;
-  const secret = env.TRIP_INVITE_KEY;
-  const expected = typeof secret === 'string' && /^[0-9a-f]{48}$/.test(secret)
-    ? await inviteHash(secret)
-    : secret === undefined ? ROOM_HASH : '';
+  const expected = env.TRIP_INVITE_HASH ?? ROOM_HASH;
+  if (typeof expected !== 'string' || !/^[0-9a-f]{64}$/.test(expected)) return false;
   return Boolean(expected) && await inviteHash(token) === expected;
 }
 async function trip(request, env) {
   if (!await authorized(request,env)) return json({error:'Invite required'},404);
-  if (!env.BUCKET) return json({error:'Storage unavailable'},503);
-  if (request.method === 'GET') return json((await openRecord(env.BUCKET)).data);
+  if (!env.DB) return json({error:'Storage unavailable'},503);
+  if (request.method === 'GET') return json((await openRecord(env.DB)).data);
   if (request.method !== 'POST') return json({error:'Method not allowed'},405);
   if (!request.headers.get('Content-Type')?.startsWith('application/json')) return json({error:'JSON required'},415);
   const raw = await request.text();
@@ -47,7 +56,7 @@ async function trip(request, env) {
       (operation === 'remove' && !previous)) return json({error:'Invalid entry'},400);
   const clean = operation === 'upsert' ? Object.fromEntries(fields.map(key => [key,item[key]])) : null;
   for (let retry = 0; retry < 5; retry++) {
-    const {data,etag} = await openRecord(env.BUCKET);
+    const {data,version} = await openRecord(env.DB);
     const current = data.entries.find(entry => entry.id === item.id) ?? null;
     if ((!clean && !current) || (clean && current && fields.every(key => clean[key] === current[key]))) return json(data);
     if ((current === null) !== (previous === null) ||
@@ -56,10 +65,7 @@ async function trip(request, env) {
     const entries = data.entries.filter(entry => entry.id !== item.id);
     if (clean) entries.push(clean);
     const next = {entries,version:crypto.randomUUID()};
-    const result = await env.BUCKET.put(recordKey,JSON.stringify(next),{
-      onlyIf:etag ? {etagMatches:etag} : new Headers({'If-None-Match':'*'})
-    });
-    if (result) return json(next);
+    if (await saveRecord(env.DB,version,next)) return json(next);
   }
   return json({error:'Try again'},503);
 }

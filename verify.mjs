@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {DatabaseSync} from 'node:sqlite';
 import worker from './dist/server/index.js';
 const room = (await readFile(new URL('.invite',import.meta.url),'utf8')).trim();
 const offline = await readFile(new URL('offline.html',import.meta.url),'utf8');
@@ -13,18 +15,16 @@ assert.match(staticPage,/<section id="cover" class="ticket" aria-label="여행 �
 assert.match(staticPage,/alt="신나게 달려가는 타코야키 손그림"/);
 assert.equal((staticPage.match(/data:image\/png;base64,/g) ?? []).length,5);
 assert.doesNotMatch(staticPage,/STICKER_(MASCOT|DEER|TRAM|PLANE|SNACK)/);
-let object = null;
-let counter = 0;
-const env = {BUCKET:{
-  async get() {
-    const snapshot = object;
-    return snapshot ? {etag:snapshot.etag,json:async () => JSON.parse(snapshot.body)} : null;
+const db = new DatabaseSync(':memory:');
+db.exec(await readFile(new URL('migrations/0001_trip_state.sql',import.meta.url),'utf8'));
+const env = {DB:{
+  prepare(query) {
+    const statement = db.prepare(query);
+    return {bind: (...args) => ({
+      first: async () => statement.get(...args) ?? null,
+      run: async () => ({meta:{changes:statement.run(...args).changes}}),
+    })};
   },
-  async put(key,body,{onlyIf}) {
-    if (object ? onlyIf.etagMatches !== object.etag : onlyIf.get?.('If-None-Match') !== '*') return null;
-    object = {body,etag:String(++counter)};
-    return object;
-  }
 }};
 const call = (path,payload,token = room) => worker.fetch(new Request('https://trip.test'+path,{
   method:payload ? 'POST' : 'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
@@ -37,10 +37,12 @@ assert.equal((await call('/sw.js')).status,200);
 const initial = await (await call('/api/trip')).json();
 assert.deepEqual(initial,bootstrap);
 const remoteKey = '1'.repeat(48);
-env.TRIP_INVITE_KEY = remoteKey;
+env.TRIP_INVITE_HASH = createHash('sha256').update(remoteKey).digest('hex');
 assert.equal((await call('/api/trip')).status,404);
 assert.equal((await call('/api/trip',null,remoteKey)).status,200);
-delete env.TRIP_INVITE_KEY;
+delete env.TRIP_INVITE_HASH;
+db.exec(await readFile(new URL('dist/trip-bootstrap.sql',import.meta.url),'utf8'));
+assert.deepEqual(await (await call('/api/trip')).json(),bootstrap);
 const make = id => ({id,day:13,time:'09:00',kind:'맛집',title:'테스트',place:'Test',note:'',url:''});
 const first = make('test-1'), second = make('test-2');
 const upsert = (item,previous = null) => call('/api/trip',{operation:'upsert',item,previous});
@@ -53,4 +55,6 @@ assert.equal((await call('/api/trip',{operation:'remove',item:{id:second.id},pre
 const result = await (await call('/api/trip')).json();
 assert.equal(result.entries.find(i=>i.id===first.id).title,'수정');
 assert.equal(result.entries.some(i=>i.id===second.id),false);
+db.exec(await readFile(new URL('dist/trip-bootstrap.sql',import.meta.url),'utf8'));
+assert.deepEqual(await (await call('/api/trip')).json(),result);
 console.log('PASS: gated read, two simultaneous adds, edit conflict, deletion, shell and offline routes');

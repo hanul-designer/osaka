@@ -6,10 +6,11 @@
   "build": {
     "command": "node build.mjs --cloudflare"
   },
-  "r2_buckets": [
+  "d1_databases": [
     {
-      "binding": "BUCKET",
-      "bucket_name": "osaka-footnotes-data"
+      "binding": "DB",
+      "database_name": "osaka-footnotes-data",
+      "database_id": "9e734aa0-c182-445f-aa21-cd94d5d37319"
     }
   ]
 }

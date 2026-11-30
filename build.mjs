@@ -67,9 +67,12 @@ await write('dist/server/index.js',[
   ['PAGE',page],['CLIENT',client],['SERVICE_WORKER',sw],['SEED',seed],['ROOM_HASH',hash]
 ].map(([name,value]) => 'const ' + name + ' = ' + JSON.stringify(value) + ';').join('\n') + '\n' + worker);
 if (!forCloudflare) {
+  const insert = "INSERT INTO trip_state (id, version, body) VALUES ('trip/december-2026.json', 'initial', '"
+    + JSON.stringify(seed).replaceAll("'","''") + "') ON CONFLICT(id) DO NOTHING;";
   await Promise.all([
     write('offline.html',offlinePage),
     write('dist/trip-bootstrap.json',JSON.stringify({entries:seed,version:'initial'},null,2)),
+    write('dist/trip-bootstrap.sql',insert + '\n'),
   ]);
 }
 if (manifest) {

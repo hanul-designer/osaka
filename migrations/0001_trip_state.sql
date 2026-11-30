@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS trip_state (
+  id TEXT PRIMARY KEY,
+  version TEXT NOT NULL,
+  body TEXT NOT NULL
+);
