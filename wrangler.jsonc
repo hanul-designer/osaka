@@ -1,0 +1,15 @@
+{
+  "name": "osaka-footnotes",
+  "main": "dist/server/index.js",
+  "compatibility_date": "2026-11-30",
+  "workers_dev": true,
+  "build": {
+    "command": "node build.mjs --cloudflare"
+  },
+  "r2_buckets": [
+    {
+      "binding": "BUCKET",
+      "bucket_name": "osaka-footnotes-data"
+    }
+  ]
+}
