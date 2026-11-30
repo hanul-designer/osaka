@@ -1,0 +1,13 @@
+*.tar.gz
+*.zip
+/dist/
+/offline.html
+/outputs/
+/preview.mjs
+/seed.json
+/.openai/
+/.invite
+/.wrangler/
+/.dev.vars*
+/.env*
+/node_modules/
