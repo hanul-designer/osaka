@@ -126,9 +126,31 @@ function openEditor(item) {
   for (const key of ['title','day','time','kind','place','note','url']) {
     if (values[key] !== undefined) form.elements.namedItem(key).value = values[key];
   }
+  updateEditorViewport();
   dlg.showModal();
-  form.elements.namedItem('title').focus();
+  q('.sheet-fields').scrollTop = 0;
+  form.elements.namedItem('title').focus({preventScroll:true});
 }
+function keepEditorFieldVisible() {
+  if (!dlg.open) return;
+  const fields = q('.sheet-fields');
+  const active = document.activeElement;
+  if (!fields.contains(active)) return;
+  const area = fields.getBoundingClientRect();
+  const target = active.getBoundingClientRect();
+  if (target.bottom > area.bottom - 12) fields.scrollTop += target.bottom - area.bottom + 12;
+  else if (target.top < area.top + 12) fields.scrollTop -= area.top - target.top + 12;
+}
+function updateEditorViewport() {
+  const viewport = window.visualViewport;
+  dlg.style.setProperty('--editor-viewport-height',(viewport?.height ?? window.innerHeight) + 'px');
+  dlg.style.setProperty('--editor-viewport-top',(viewport?.offsetTop ?? 0) + 'px');
+  if (dlg.open) requestAnimationFrame(keepEditorFieldVisible);
+}
+window.visualViewport?.addEventListener('resize',updateEditorViewport);
+window.visualViewport?.addEventListener('scroll',updateEditorViewport);
+window.addEventListener('resize',updateEditorViewport);
+form.addEventListener('focusin',() => requestAnimationFrame(keepEditorFieldVisible));
 async function refresh() {
   if (localMode || !room || saving) return;
   const number = ++readNumber;

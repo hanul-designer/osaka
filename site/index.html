@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#e6e8e8"><meta name="referrer" content="no-referrer">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"><meta name="theme-color" content="#e6e8e8"><meta name="referrer" content="no-referrer">
 <title>오사카, 우리 둘의 여행노트</title>
 <style>
 :root{
@@ -126,12 +126,13 @@ ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:21
 .foot{margin-top:28px;padding-top:14px;border-top:1px solid #c5cacd;font-size:.85rem;color:var(--muted)}
 
 /* 편집 창 */
-dialog{border:0;border-radius:16px;background:var(--sign);color:var(--ink);padding:0;width:min(94vw,520px);max-height:90dvh;overflow:auto;overscroll-behavior:contain;box-shadow:0 24px 60px -20px #0008}
+dialog{border:0;border-radius:16px;background:var(--sign);color:var(--ink);padding:0;width:min(94vw,520px);max-height:min(90dvh,calc(var(--editor-viewport-height,100dvh) - 24px));overflow:hidden;box-shadow:0 24px 60px -20px #0008}
 dialog::backdrop{background:#2125298c}
 dialog[open]{animation:pop .2s ease-out}
 @keyframes pop{from{opacity:0;transform:translateY(10px)}}
-form{display:grid;gap:18px;padding:0 22px}
-.sheet-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 -22px;padding:14px 14px 12px 22px;background:var(--sign);border-bottom:1px solid var(--rule)}
+form{display:flex;flex-direction:column;max-height:inherit;min-height:0}
+.sheet-head{position:relative;flex:none;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 14px 12px 22px;background:var(--sign);border-bottom:1px solid var(--rule)}
+.sheet-fields{display:grid;gap:18px;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scroll-padding-block:16px;padding:20px 22px}
 #form-title{font-size:1.2rem;font-weight:900;letter-spacing:-.03em}
 #close{width:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:#eef0f1;font-size:1.5rem;line-height:1;font-weight:500;color:var(--muted)}
 form label,form legend{display:flex;flex-wrap:wrap;align-items:baseline;gap:7px 0;font-weight:800;font-size:.9rem}
@@ -162,9 +163,9 @@ fieldset.pick legend{padding:0;margin-bottom:7px}
 .time-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px;align-items:end}
 @media(max-width:420px){.time-row{grid-template-columns:1fr}}
 
-.form-status{min-height:0;margin:-6px 0 0;font-size:.88rem;font-weight:700;color:var(--red)}
+.form-status{flex:none;min-height:0;margin:0;padding:8px 22px;font-size:.88rem;font-weight:700;color:var(--red)}
 .form-status:empty{display:none}
-.sheet-actions{position:sticky;bottom:0;display:flex;gap:8px;margin:0 -22px;padding:12px 22px max(14px,env(safe-area-inset-bottom));background:var(--sign);border-top:1px solid var(--rule)}
+.sheet-actions{flex:none;display:flex;gap:8px;padding:12px 22px max(14px,env(safe-area-inset-bottom));background:var(--sign);border-top:1px solid var(--rule)}
 .sheet-actions #save{flex:1;min-height:50px;font-size:1rem}
 .sheet-actions #cancel{border-color:var(--rule)}
 #remove{padding-inline:10px}
@@ -187,11 +188,10 @@ fieldset.pick legend{padding:0;margin-bottom:7px}
   .card time{font-size:1.02rem}
   .body{padding:2px 14px 14px 16px}
   #editor :is(input,select,textarea){font-size:16px}
-  dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max-height:92dvh}
-  dialog[open]{animation:rise .24s ease-out}
-  @keyframes rise{from{transform:translateY(40px);opacity:.4}}
-  form{padding-inline:16px;gap:16px}
-  .sheet-head,.sheet-actions{margin-inline:-16px;padding-inline:16px}
+  dialog{width:100%;max-width:100%;inset:auto 0;top:calc(var(--editor-viewport-top,0px) + var(--editor-viewport-height,100dvh));margin:0;border-radius:18px 18px 0 0;max-height:min(92dvh,calc(var(--editor-viewport-height,100dvh) - 12px));transform:translateY(-100%)}
+  dialog[open]{animation:none}
+  .sheet-fields{padding:16px;gap:16px}
+  .sheet-head,.sheet-actions,.form-status{padding-inline:16px}
   .sheet-head::before{content:"";position:absolute;left:50%;top:6px;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:#d0d4d7}
   .chips.days-pick small{display:none}
   .chips.days-pick span{min-height:48px}
@@ -230,6 +230,7 @@ fieldset.pick legend{padding:0;margin-bottom:7px}
 </div></div>
 <dialog id="editor" aria-labelledby="form-title"><form id="edit-form">
 <div class="sheet-head"><h2 id="form-title">일정 추가</h2><button id="close" type="button" aria-label="닫기">×</button></div>
+<div class="sheet-fields">
 <label>무엇을 할까요?<input name="title" required maxlength="100" placeholder="예: 우메다에서 케이크" autocomplete="off"></label>
 <fieldset class="pick"><legend>날짜</legend><div class="chips days-pick">
 <label><input type="radio" name="day" value="12" checked><span>12/12 토<small>난바</small></span></label>
@@ -250,6 +251,7 @@ fieldset.pick legend{padding:0;margin-bottom:7px}
 <div class="time-row"><label>시간<span class="opt">비우면 미정</span><input name="time" type="time"></label><label>장소<span class="opt">선택</span><input name="place" maxlength="160" placeholder="일본어 장소명이면 검색이 쉬워요"></label></div>
 <label>메모·이동 순서<span class="opt">한 줄에 한 단계</span><textarea name="note" maxlength="1600" placeholder="예: 난바역 西改札로 나가기&#10;긴테츠 쾌속급행 타기"></textarea></label>
 <label>링크<span class="opt">선택</span><input name="url" maxlength="600" type="url" placeholder="https://" inputmode="url"></label>
+</div>
 <p id="form-status" class="form-status" role="status"></p>
 <div class="sheet-actions"><button id="remove" class="danger" type="button" hidden>일정 삭제</button><button id="cancel" type="button">취소</button><button id="save" class="positive" type="submit">저장</button></div>
 </form></dialog>
