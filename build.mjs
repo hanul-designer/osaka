@@ -58,7 +58,7 @@ const preview = '<main id="offline-preview"><nav aria-label="날짜별 일정">'
   '<p class="preview-instructions">편집하려면 이 파일을 내려받아 브라우저에서 열어 주세요.</p>' +
   previewSections.join('\n') + '</main>';
 const offlinePage = page
-  .replace('id="cover" class="ticket" aria-label="여행 표지" hidden', 'id="cover" class="ticket" aria-label="여행 표지"')
+  .replace('id="cover" class="station" aria-label="여행 표지" hidden', 'id="cover" class="station" aria-label="여행 표지"')
   .replace('</style>', '.preview-day{margin:24px 0;scroll-margin-top:15px}.preview-day h2{margin-bottom:10px}.preview-card{padding:12px 14px;margin:9px 0}.preview-heading{display:flex;align-items:baseline;gap:12px;margin-bottom:8px}.preview-heading h3{font-size:1rem;margin:0}.preview-instructions{margin:10px 0;color:var(--muted)}</style>')
   .replace('<div id="gate"', () => preview + '\n<div id="gate"')
   .replace('<script src="/app.js" defer></script>', () => '<script>window.TRIP_LOCAL=' + JSON.stringify(seed).replaceAll('<','\\u003c') + ';\n' + client + '</script>');

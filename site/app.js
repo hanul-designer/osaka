@@ -100,7 +100,9 @@ function render() {
     }
     const official = safeLink('안내 링크',item.url);
     if (official) actions.append(official);
-    actions.append(button('편집',() => openEditor(item)));
+    const edit = button('편집',() => openEditor(item));
+    edit.classList.add('edit-action');
+    actions.append(edit);
     const remove = button('삭제',() => removeEntry(item));
     remove.classList.add('danger');
     remove.setAttribute('aria-label',item.title + ' 일정 삭제');
@@ -191,6 +193,7 @@ for (const b of all('[data-filter]')) b.addEventListener('click',() => { filter 
 q('#share').addEventListener('click',() => copy(location.href,'초대 링크를 복사했어요. 받은 사람이 편집할 수 있어요.'));
 q('#add').addEventListener('click',() => openEditor(null));
 q('#cancel').addEventListener('click',() => dlg.close());
+q('#close')?.addEventListener('click',() => { if (!saving) dlg.close(); });
 dlg.addEventListener('cancel',event => { if (saving) event.preventDefault(); });
 q('#remove').addEventListener('click',() => removeEntry(editing));
 form.addEventListener('submit',event => {

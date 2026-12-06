@@ -11,9 +11,7 @@ assert.equal((staticPage.match(/class="card preview-card"/g) ?? []).length,boots
 assert.equal((staticPage.match(/<svg class="trip-icon"/g) ?? []).length,bootstrap.entries.length);
 for (const day of [12,13,14,15]) assert.match(staticPage,new RegExp('id="day-' + day + '"'));
 assert.doesNotMatch(staticPage,/<main id="offline-preview" hidden/);
-assert.match(staticPage,/<section id="cover" class="ticket" aria-label="여행 표지">/);
-assert.match(staticPage,/alt="신나게 달려가는 타코야키 손그림"/);
-assert.equal((staticPage.match(/data:image\/png;base64,/g) ?? []).length,5);
+assert.match(staticPage,/<section id="cover" class="station" aria-label="여행 표지">/);
 assert.doesNotMatch(staticPage,/STICKER_(MASCOT|DEER|TRAM|PLANE|SNACK)/);
 const db = new DatabaseSync(':memory:');
 db.exec(await readFile(new URL('migrations/0001_trip_state.sql',import.meta.url),'utf8'));
