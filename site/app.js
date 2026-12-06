@@ -101,6 +101,10 @@ function render() {
     const official = safeLink('안내 링크',item.url);
     if (official) actions.append(official);
     actions.append(button('편집',() => openEditor(item)));
+    const remove = button('삭제',() => removeEntry(item));
+    remove.classList.add('danger');
+    remove.setAttribute('aria-label',item.title + ' 일정 삭제');
+    actions.append(remove);
     body.append(actions);
     card.append(summary,body);
     root.append(card);
@@ -110,6 +114,7 @@ function render() {
   if (offlinePreview) offlinePreview.hidden = true;
 }
 function openEditor(item) {
+  if (saving) return;
   editing = item;
   form.reset();
   q('#form-title').textContent = item ? '일정 편집' : '일정 추가';
@@ -139,7 +144,11 @@ async function refresh() {
     q('#status').textContent = entries ? '오프라인 · 마지막으로 확인한 일정' : error.message;
   }
 }
-async function write(operation, item) {
+function removeEntry(item) {
+  if (!item || saving || !confirm('“' + item.title + '” 일정을 삭제할까요?')) return;
+  void write('remove',{id:item.id},item);
+}
+async function write(operation, item, previous = editing) {
   if (saving) return;
   saving = true;
   ++readNumber;
@@ -150,19 +159,21 @@ async function write(operation, item) {
       entries = entries.filter(entry => entry.id !== item.id);
       if (operation === 'upsert') entries.push(item);
     } else {
-      const response = await fetch(endpoint,{method:'POST',headers:{...auth,'Content-Type':'application/json'},body:JSON.stringify({operation,item,previous:editing})});
-      if (response.status === 409) throw new Error('친구가 이 항목을 먼저 수정했어요. 창을 닫고 최신 내용을 확인해 주세요.');
+      const response = await fetch(endpoint,{method:'POST',headers:{...auth,'Content-Type':'application/json'},body:JSON.stringify({operation,item,previous})});
+      if (response.status === 409) throw new Error('친구가 이 항목을 먼저 수정했어요. 최신 내용을 확인하고 다시 시도해 주세요.');
       if (!response.ok) throw new Error('저장할 수 없어요. 연결을 확인하고 다시 시도해 주세요.');
       const data = await response.json();
       entries = data.entries; version = data.version;
     }
     cache(entries);
     if (operation === 'upsert') day = item.day;
-    dlg.close();
+    if (dlg.open) dlg.close();
     render();
     announce(operation === 'remove' ? '일정을 삭제했어요' : '일정을 저장했어요');
   } catch (error) {
-    q('#form-status').textContent = error.message || '연결이 끊겼어요. 입력한 내용은 이 창에 남아 있어요.';
+    const message = error.message || '연결이 끊겼어요. 다시 시도해 주세요.';
+    if (dlg.open) q('#form-status').textContent = message;
+    else announce(message);
   } finally {
     saving = false;
     q('#save').disabled = q('#remove').disabled = q('#cancel').disabled = false;
@@ -181,9 +192,7 @@ q('#share').addEventListener('click',() => copy(location.href,'초대 링크를 
 q('#add').addEventListener('click',() => openEditor(null));
 q('#cancel').addEventListener('click',() => dlg.close());
 dlg.addEventListener('cancel',event => { if (saving) event.preventDefault(); });
-q('#remove').addEventListener('click',() => {
-  if (editing && confirm('이 일정을 삭제할까요?')) void write('remove',{id:editing.id});
-});
+q('#remove').addEventListener('click',() => removeEntry(editing));
 form.addEventListener('submit',event => {
   event.preventDefault();
   const draft = Object.fromEntries(new FormData(form));

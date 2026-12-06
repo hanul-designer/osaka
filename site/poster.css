@@ -129,6 +129,9 @@ button.danger {color:var(--red)}
 }
 #offline-preview .preview-day h2 {font-weight:950;border-bottom:2px solid var(--ink);padding-bottom:7px}
 #offline-preview .preview-card {margin-bottom:11px}
+#editor :is(input,select,textarea):focus {outline:none;box-shadow:none;border-color:var(--blue)}
+#editor .editor-actions {justify-content:flex-end}
+#editor #remove {margin-right:auto;border-color:var(--red)}
 @media(max-width:740px) {
   .ticket {min-height:0;margin:23px 4px 22px;padding:17px 13px 18px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
   .ticket::before {display:none}
